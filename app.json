@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "christmas_story",
+    "name": "Ai_Story_Generator_App",
     "slug": "christmas_story",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -22,8 +22,9 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "output": "server",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
       "expo-router",

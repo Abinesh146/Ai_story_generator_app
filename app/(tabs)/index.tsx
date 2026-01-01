@@ -1,98 +1,118 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { ImageBackground, View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
+import { useState } from "react";
+import { router } from "expo-router";
+// 1. Import Google Fonts
+import { useFonts, Poppins_400Regular, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [seed, setSeed] = useState("");
+  const [loading, setLoading] = useState(false);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  // 2. Load Fonts
+  let [fontsLoaded] = useFonts({
+    Poppins_400Regular,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+  });
+
+  const handleGenerate = async () => {
+    if (!seed.trim()) {
+      Alert.alert("Please enter a story idea");
+      return;
+    }
+    try {
+      setLoading(true);
+      // NOTE: Ensure your API path is correct (e.g. http://localhost... or relative if configured)
+      const response = await fetch("/api/story", { 
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seed })
+      });
+      
+      if (!response.ok) throw new Error("Failed to generate story");
+      const data = await response.json();
+      
+      router.push({
+        pathname: "/story",
+        params: { story: JSON.stringify(data.lines) }
+      });
+    } catch (error) {
+      Alert.alert("Error", (error as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!fontsLoaded) {
+    return <View className="flex-1 bg-black items-center justify-center"><ActivityIndicator /></View>;
+  }
+
+  return (
+    <ImageBackground
+      // Fixed path slashes to forward slashes for React Native
+      source={require("@/assets/images/OAICF90.jpg")}
+      resizeMode="cover"
+      className="flex-1"
+    >
+      {/* Dark Gradient Overlay */}
+      <View className="flex-1 bg-black/60 px-8 justify-center items-center">
+
+        {/* HERO SECTION */}
+        <View className="w-full mb-10 items-center">
+          <Text 
+            style={{ fontFamily: 'Poppins_700Bold' }} 
+            className="text-4xl text-white text-center leading-tight shadow-md"
+          >
+            Create Magic
+          </Text>
+          <Text 
+            style={{ fontFamily: 'Poppins_400Regular' }} 
+            className="text-base text-gray-300 text-center mt-2"
+          >
+            Turn your small ideas into big stories.
+          </Text>
+        </View>
+
+        {/* INPUT SECTION */}
+        <View className="w-full gap-y-4">
+          
+          {/* Input Field - Compact & Boxy */}
+          <View className="bg-white/95 rounded-[5px] px-3 py-2.5">
+            <TextInput
+              style={{ fontFamily: 'Poppins_400Regular' }}
+              className="text-base text-gray-800"
+              placeholder="What's on your mind?"
+              placeholderTextColor="#6b7280"
+              value={seed}
+              onChangeText={setSeed}
+              editable={!loading}
+              multiline={false} 
+            />
+          </View>
+
+          {/* Button - Compact & Boxy */}
+          <TouchableOpacity
+            disabled={loading}
+            onPress={handleGenerate}
+            activeOpacity={0.8}
+            className={`rounded-[5px] py-3 items-center justify-center shadow-lg ${
+              loading ? "bg-sky-500/80" : "bg-sky-600"
+            }`}
+          >
+            {loading ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text 
+                style={{ fontFamily: 'Poppins_600SemiBold' }} 
+                className="text-white text-base uppercase tracking-wider"
+              >
+                Generate Story
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+
+      </View>
+    </ImageBackground>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
